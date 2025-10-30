@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spirit Box • EMF & EVP (Halloween Edition)</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b0f14">
+<style>
+  :root { --bg:#0b0f14; --fg:#e7f0ff; --acc:#5cff8d; --warn:#ff3b3b; --muted:#7b8a9a; }
+  html,body{margin:0;background:linear-gradient(180deg,#0b0f14 0%,#0f1420 100%);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  header{padding:18px 20px;border-bottom:1px solid #1a2330;background:#0b111a;position:sticky;top:0;z-index:5}
+  h1{margin:0;font-size:20px;letter-spacing:.5px}
+  main{max-width:1100px;margin:0 auto;padding:20px;display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .card{background:rgba(255,255,255,.03);border:1px solid #1a2330;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:16px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  button,.btn{background:#101a28;color:var(--fg);border:1px solid #29364a;border-radius:10px;padding:10px 14px;cursor:pointer}
+  button:hover{background:#142033}
+  .primary{border-color:#2b5040;background:#0e2a1c}
+  .danger{border-color:#5a2424;background:#241012}
+  .ok{color:var(--acc)}
+  .warn{color:var(--warn)}
+  .gauge{position:relative;height:16px;background:#0d1622;border:1px solid #1a2330;border-radius:999px;overflow:hidden}
+  .gauge>div{height:100%;width:0%;background:linear-gradient(90deg,#23ff6c,#f6ff7a,#ff6f61)}
+  .readout{font-variant-numeric:tabular-nums;font-size:28px;margin:6px 0}
+  .leds{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:8px}
+  .led{height:14px;background:#101722;border:1px solid #1a2330;border-radius:4px;opacity:.6}
+  .led.on{background:linear-gradient(180deg,#44ff8a,#2adb6a);box-shadow:0 0 10px #2adb6a88;opacity:1}
+  .display{min-height:90px;border:1px dashed #233046;border-radius:8px;padding:10px;font-size:18px;color:#d5e6ff}
+  .display .word{display:inline-block;margin:6px 8px;padding:6px 10px;border-radius:8px;background:#111b29;border:1px solid #2a3952}
+  .log{max-height:220px;overflow:auto;font-size:14px;line-height:1.4;background:#0b121c;border:1px solid #1a2330;border-radius:8px;padding:10px}
+  .log .hit{color:#9cffc6}
+  .hint{color:var(--muted);font-size:13px}
+  footer{padding:16px 20px;color:#93a5bb;font-size:12px;border-top:1px solid #1a2330;text-align:center}
+  .badge{font-size:12px;padding:3px 8px;border:1px solid #2a3952;border-radius:999px;background:#0d1624;color:#c7d7ef}
+</style>
+</head>
+<body>
+<header>
+  <h1>Spirit Box • EMF & EVP <span class="badge">Halloween Edition</span></h1>
+</header>
+
+<main>
+  <!-- EMF panel -->
+  <section class="card">
+    <h2>EMF kijelző</h2>
+    <div class="readout"><span id="uT">--.-</span> µT <span id="status" class="hint">(érzékelő inicializálása)</span></div>
+    <div class="gauge" aria-label="EMF gauge"><div id="bar"></div></div>
+    <div class="leds" id="leds"></div>
+    <div class="hint" style="margin-top:8px">Tipp: tartsd a telefont elektromos eszköz, kábel vagy mágnes közelébe, hogy tüskét kapj.</div>
+    <div class="row" style="margin-top:10px">
+      <button id="sensorBtn" class="primary">Szenzor engedélyezése</button>
+      <span id="cap" class="hint">Támogatás: <span id="capText">ellenőrzés alatt</span></span>
+    </div>
+  </section>
+
+  <!-- Audio / Sweep -->
+  <section class="card">
+    <h2>„Radio sweep” hang</h2>
+    <div class="row">
+      <button id="audioStart" class="primary">Hang indítása</button>
+      <button id="audioStop">Hang leállítása</button>
+    </div>
+    <div class="hint" style="margin-top:8px">A hang fehér/pink zajból és pásztázó szűrőből áll, enyhe „room” visszhanggal.</div>
+    <div class="row" style="margin-top:10px">
+      <label>Intenzitás <input id="intensity" type="range" min="0" max="1" step="0.01" value="0.6"></label>
+      <label>Sweep sebesség <input id="sweep" type="range" min="0.1" max="2" step="0.1" value="0.8"></label>
+    </div>
+  </section>
+
+  <!-- EVP Recorder -->
+  <section class="card">
+    <h2>EVP felvétel</h2>
+    <div class="row">
+      <button id="recStart" class="primary">Felvétel indítása</button>
+      <button id="recStop" class="danger" disabled>Leállítás</button>
+    </div>
+    <div id="recStatus" class="hint" style="margin-top:8px">Nincs aktív felvétel.</div>
+    <div id="clips" style="margin-top:10px"></div>
+  </section>
+
+  <!-- Word bank / Messages -->
+  <section class="card">
+    <h2>Üzenetek</h2>
+    <div id="words" class="display" aria-live="polite"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="burst">„Szólítsd meg”</button>
+      <button id="clearWords">Törlés</button>
+    </div>
+    <div class="hint" style="margin-top:8px">A megjelenés ritmusát a térerő-tüskék és a készülék mozgása befolyásolja.</div>
+  </section>
+
+  <!-- Log -->
+  <section class="card">
+    <h2>Események</h2>
+    <div id="log" class="log" aria-live="polite"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="clearLog">Napló törlése</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Szórakoztató célú alkalmazás. A kijelzett értékek környezeti zajra érzékenyek, nem minősülnek hiteles műszeres mérésnek.
+</footer>
+
+<script>
+/* ---------- Util ---------- */
+const $ = sel => document.querySelector(sel);
+const logBox = $("#log");
+function log(msg, cls="") {
+  const p = document.createElement("div");
+  if (cls) p.className = cls;
+  p.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  logBox.prepend(p);
+}
+function fmt(x, d=1){ return Number.isFinite(x) ? x.toFixed(d) : "--.-"; }
+
+/* ---------- LEDs ---------- */
+const ledsWrap = $("#leds");
+const LED_COUNT = 12;
+const leds = [];
+for (let i=0;i<LED_COUNT;i++){ const d=document.createElement("div"); d.className="led"; ledsWrap.appendChild(d); leds.push(d); }
+
+/* ---------- EMF / Magnetometer ---------- */
+let magSensor = null;
+let magAvailable = false;
+let lastMag = 0;
+let magPeakTimer = 0;
+const uT = $("#uT");
+const statusEl = $("#status");
+const bar = $("#bar");
+const capText = $("#capText");
+
+async function enableSensors() {
+  try {
+    let supported = "Magnetometer" in window;
+    capText.textContent = supported ? "Magnetometer elérhető lehet" : "Nincs natív Magnetometer, fallback mód";
+    // iOS Motion permission
+    if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === "function") {
+      try { await DeviceMotionEvent.requestPermission(); } catch(e){}
+    }
+    if (supported) {
+      // Permission Policy: secure context only
+      magSensor = new Magnetometer({frequency: 20});
+      magSensor.addEventListener("reading", () => {
+        const B = Math.sqrt(magSensor.x**2 + magSensor.y**2 + magSensor.z**2); // µT
+        updateMag(B);
+      });
+      magSensor.addEventListener("error", e => {
+        statusEl.textContent = `(szenzor hiba: ${e.error?.name || e.message})`;
+        log(`Szenzor hiba: ${e.error?.name || e.message}`,"warn");
+      });
+      magSensor.start();
+      magAvailable = true;
+      statusEl.textContent = "(élő szenzor)";
+      log("Magnetometer elindítva.");
+    } else {
+      statusEl.textContent = "(fallback mód: mozgás + zaj mint detektor)";
+      log("Fallback mód: mozgás/gyorsulás figyelése.");
+      // Fallback: DeviceMotion „intenzitás”
+      window.addEventListener("devicemotion", ev => {
+        const a = ev.accelerationIncludingGravity || ev.acceleration || {x:0,y:0,z:0};
+        const A = Math.sqrt((a.x||0)**2 + (a.y||0)**2 + (a.z||0)**2);
+        // Skálázott „ál-EMF” 0..60 µT köré
+        const B = Math.min(60, A*8 + 30 + (Math.random()*3-1.5));
+        updateMag(B);
+      }, {passive:true});
+    }
+  } catch (e) {
+    statusEl.textContent = "(nem sikerült a szenzort indítani)";
+    log(`Szenzor indítási hiba: ${e.message}`,"warn");
+  }
+}
+
+function updateMag(B) {
+  lastMag = B;
+  uT.textContent = fmt(B,1);
+  // Normalizáció 20..120 µT tartományra
+  const min=20, max=120;
+  const ratio = Math.max(0, Math.min(1, (B-min)/(max-min)));
+  bar.style.width = (ratio*100).toFixed(1)+"%";
+  const onCount = Math.floor(ratio*LED_COUNT);
+  leds.forEach((d,i)=> d.classList.toggle("on", i<onCount));
+  // Tüskedetekció
+  const now = performance.now();
+  if (B > 80 && now - magPeakTimer > 1200) {
+    magPeakTimer = now;
+    hitEvent(`EMF tüske: ${fmt(B,1)} µT`);
+    triggerWord();
+    pumpSweep(0.25);
+  }
+}
+
+$("#sensorBtn").addEventListener("click", enableSensors);
+
+/* ---------- Audio: noise + sweeping bandpass + reverb ---------- */
+let actx, master, noiseNode, filter, lfo, convolver;
+let sweepSpeed = 0.8;
+let intensity = 0.6;
+
+function createNoiseBuffer(ctx, secs=1) {
+  const rate = ctx.sampleRate;
+  const len = secs * rate;
+  const buf = ctx.createBuffer(1, len, rate);
+  const data = buf.getChannelData(0);
+  // Pinkish noise
+  let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+  for (let i=0;i<len;i++){
+    const white = Math.random()*2-1;
+    b0 = 0.99886*b0 + white*0.0555179;
+    b1 = 0.99332*b1 + white*0.0750759;
+    b2 = 0.96900*b2 + white*0.1538520;
+    b3 = 0.86650*b3 + white*0.3104856;
+    b4 = 0.55000*b4 + white*0.5329522;
+    b5 = -0.7616*b5 - white*0.0168980;
+    data[i] = (b0+b1+b2+b3+b4+b5+b6 + white*0.5362)*0.11;
+    b6 = white*0.115926;
+  }
+  return buf;
+}
+
+function makeImpulse(ctx, seconds=1.8) {
+  const rate = ctx.sampleRate;
+  const len = seconds*rate;
+  const buf = ctx.createBuffer(2,len,rate);
+  for (let ch=0; ch<2; ch++) {
+    const data = buf.getChannelData(ch);
+    for (let i=0;i<len;i++){
+      data[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 4); // decaying noise
+    }
+  }
+  return buf;
+}
+
+function audioStart(){
+  if (actx && actx.state !== "closed"){ return; }
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  master = actx.createGain(); master.gain.value = 0.7;
+  filter = actx.createBiquadFilter(); filter.type="bandpass"; filter.Q.value=1.0; filter.frequency.value=800;
+  convolver = actx.createConvolver(); convolver.buffer = makeImpulse(actx, 1.8);
+  const wet = actx.createGain(); wet.gain.value = 0.2;
+  const dry = actx.createGain(); dry.gain.value = 0.9;
+
+  const src = actx.createBufferSource(); src.buffer = createNoiseBuffer(actx, 2); src.loop = true;
+  noiseNode = actx.createGain(); noiseNode.gain.value = intensity;
+
+  // LFO a sweephez
+  lfo = actx.createOscillator(); lfo.frequency.value = 0.15 * sweepSpeed;
+  const lfoGain = actx.createGain(); lfoGain.gain.value = 900; // frekvencia deviáció
+  lfo.connect(lfoGain).connect(filter.frequency);
+
+  src.connect(noiseNode).connect(filter);
+  filter.connect(dry).connect(master);
+  filter.connect(convolver).connect(wet).connect(master);
+  master.connect(actx.destination);
+
+  src.start();
+  lfo.start();
+  log("Hang elindítva.");
+}
+
+function audioStop(){
+  if (!actx) return;
+  actx.close().catch(()=>{}).finally(()=>{ actx=null; log("Hang leállítva."); });
+}
+
+function pumpSweep(sec=0.3){
+  if (!filter || !actx) return;
+  try{
+    const now = actx.currentTime;
+    const f = filter.frequency;
+    f.cancelScheduledValues(now);
+    const target = 300 + Math.random()*1600;
+    f.setTargetAtTime(target, now, sec/4);
+  }catch(e){}
+}
+
+$("#audioStart").addEventListener("click", audioStart);
+$("#audioStop").addEventListener("click", audioStop);
+$("#intensity").addEventListener("input", e=>{
+  intensity = +e.target.value;
+  if (noiseNode) noiseNode.gain.value = intensity;
+});
+$("#sweep").addEventListener("input", e=>{
+  sweepSpeed = +e.target.value;
+  if (lfo) lfo.frequency.value = 0.15 * sweepSpeed;
+});
+
+/* ---------- EVP Recorder ---------- */
+let mediaRecorder, chunks=[];
+const recStatus = $("#recStatus");
+$("#recStart").addEventListener("click", async ()=>{
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRecorder = new MediaRecorder(stream);
+    chunks = [];
+    mediaRecorder.ondataavailable = e=>{ if (e.data.size>0) chunks.push(e.data); };
+    mediaRecorder.onstop = ()=>{
+      const blob = new Blob(chunks, {type:"audio/webm"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `evp_${Date.now()}.webm`;
+      a.textContent = "EVP felvétel letöltése";
+      const audio = document.createElement("audio");
+      audio.controls = true; audio.src = url; audio.style.display="block";
+      $("#clips").prepend(a, audio);
+      recStatus.textContent = "Felvétel leállítva.";
+      log("EVP felvétel mentve.");
+    };
+    mediaRecorder.start();
+    $("#recStart").disabled = true;
+    $("#recStop").disabled = false;
+    recStatus.textContent = "Felvétel folyamatban...";
+    log("EVP felvétel indult.");
+  }catch(e){
+    recStatus.textContent = "Nem sikerült a mikrofonhoz hozzáférni.";
+    log("Mikrofon hiba: "+e.message,"warn");
+  }
+});
+$("#recStop").addEventListener("click", ()=>{
+  if (mediaRecorder && mediaRecorder.state !== "inactive"){
+    mediaRecorder.stop();
+    $("#recStart").disabled = false;
+    $("#recStop").disabled = true;
+  }
+});
+
+/* ---------- Word bank ---------- */
+const WORDS = [
+  "itt", "hideg", "figyelj", "ajtó", "áram", "zaj", "lélek", "híd", "fény", "árnyék",
+  "jobb", "bal", "lépés", "most", "messze", "közel", "koppanás", "tizenkettő",
+  "név", "kérdés", "igen", "nem", "miért", "látlak", "hallak", "érzem",
+  "Debrecen", "folyosó", "szél", "víz", "fém", "kábel", "akkumulátor", "antenna"
+];
+const wordsBox = $("#words");
+function triggerWord(){
+  const w = WORDS[Math.floor(Math.random()*WORDS.length)];
+  const span = document.createElement("span");
+  span.className="word";
+  span.textContent = w;
+  wordsBox.appendChild(span);
+  // gördülés
+  wordsBox.scrollTop = wordsBox.scrollHeight;
+  // hullám a hangon
+  pumpSweep(0.2 + Math.random()*0.4);
+}
+$("#burst").addEventListener("click", ()=>{
+  let n = 3 + Math.floor(Math.random()*4);
+  while (n--) triggerWord();
+});
+$("#clearWords").addEventListener("click", ()=>{ wordsBox.innerHTML=""; });
+
+/* ---------- Hits / logika ---------- */
+function hitEvent(msg){
+  const d = document.createElement("div");
+  d.className="hit";
+  d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  logBox.prepend(d);
+}
+
+/* ---------- PWA: Service worker reg ---------- */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", ()=>{
+    navigator.serviceWorker.register("/sw.js").catch(()=>{});
+  });
+}
+
+/* ---------- Init ---------- */
+(function init(){
+  document.title = "Spirit Box • Halloween";
+  document.querySelector("link[rel='manifest']")?.setAttribute("href","/manifest.webmanifest");
+  document.querySelector("meta[name='theme-color']")?.setAttribute("content","#0b0f14");
+  document.getElementById("capText").textContent = ("Magnetometer" in window) ? "Lehetséges (Android/Chrome)" : "Nem támogatott (fallback mód)";
+  updateMag(30);
+})();
+</script>
+</body>
+</html>
